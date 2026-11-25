@@ -16,6 +16,11 @@ export const MenuUsuarioElementosCabrera: MenuUsuarioElementos = [
                 color: "success",
                 variant: "main",
             },
+            {
+                nombre: "Centro de venta del equipo",
+                icono: "tienda",
+                url: "/centro-venta",
+            },
         ],
     },
     // Al mismo nivel que «Usuario» y «Sesión».

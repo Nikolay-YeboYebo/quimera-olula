@@ -1,4 +1,5 @@
 import type { Filtro } from "../diseño.js";
+import { cabeceraCentroVenta } from "./centro_venta.js";
 
 type LegacyMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -99,6 +100,7 @@ const llamada = async <T>({
         headers: {
             ...(method === "GET" || method === "DELETE" ? {} : { "Content-Type": "application/json" }),
             ...(token ? { Authorization: token } : {}),
+            ...cabeceraCentroVenta(),
             ...headers,
         },
         body: method === "GET" || method === "DELETE" ? undefined : JSON.stringify(body ?? {}),

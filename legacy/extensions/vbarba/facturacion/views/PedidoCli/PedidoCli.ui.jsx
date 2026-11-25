@@ -172,7 +172,8 @@ function PedidoCli({ callbackChanged, idPedido, initPedido, useStyles }) {
                 </QSection>
                 {/* <DocDirCliente /> */}
                 <Quimera.Block id="afterDireccion" />
-                <Box display="flex" justifyContent="space-between">
+                {/* Fecha, fecha de salida y totales: en pantallas estrechas (PDA) pasan a la línea siguiente en vez de salirse */}
+                <Box display="flex" justifyContent="space-between" flexWrap="wrap">
                   <DocFecha />
                   <QSection
                     title="Fecha Salida"

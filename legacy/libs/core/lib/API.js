@@ -2,6 +2,18 @@ import $ from "jquery";
 
 import util from "../util";
 
+// Centro de venta de este equipo (vbarba), guardado por la app (packages/contextos/lib/src/api/centro_venta.ts).
+// Se envía a la API en la cabecera X-Centro-Venta solo si el equipo tiene centro.
+const cabeceraCentroVenta = () => {
+  let codCentro = null;
+  try {
+    codCentro = localStorage.getItem("centro-venta");
+  } catch (e) {
+    codCentro = null;
+  }
+  return codCentro ? { "X-Centro-Venta": codCentro } : {};
+};
+
 const getBaseUrl = api => {
   const env = util.getEnvironment();
 
@@ -20,6 +32,7 @@ const APIFileCall = async (_method, apiUrl, data, filename, success, error, api)
     headers: {
       "Content-Type": "application/json",
       "Authorization": token,
+      ...cabeceraCentroVenta(),
     },
   })
     .then(response => {
@@ -59,6 +72,7 @@ const APIFileUpload = async (method, apiUrl, _data, files, success, error, api) 
     method,
     headers: {
       Authorization: token,
+      ...cabeceraCentroVenta(),
     },
   };
   const fd = new FormData();
@@ -98,6 +112,7 @@ const APICall = async (method, apiUrl, data, success, error, api) => {
     headers: {
       "Content-Type": hasFiles ? "multipart/form-data" : "application/json",
       "Authorization": token,
+      ...cabeceraCentroVenta(),
     },
   };
 
@@ -109,6 +124,8 @@ const APICall = async (method, apiUrl, data, success, error, api) => {
   if (baseUrl === "" || !urlNeedsLogin(apiUrl)) {
     delete fetchData.headers["Content-Type"];
     delete fetchData.headers.Authorization;
+    // Las llamadas de login no admiten cabeceras propias (CORS)
+    delete fetchData.headers["X-Centro-Venta"];
   }
 
   const url = requestParams
