@@ -29,6 +29,8 @@ function PedidoCli({ callbackChanged, idPedido, initPedido, useStyles }) {
     {
       generandoAlbaran,
       generandoPedidoProv,
+      albaranGenerado,
+      pedidoProvGenerado,
       lineas,
       logic,
       modalVistaEnviarDocumento,
@@ -115,7 +117,7 @@ function PedidoCli({ callbackChanged, idPedido, initPedido, useStyles }) {
                     <CircularProgress size={30} color="#2676e9" />
                   )
                 }
-                disabled={!editableGenerarPediProv}
+                disabled={!editableGenerarPediProv || generandoPedidoProv || pedidoProvGenerado}
               />
               <QBoxButton
                 id="imprimirPedidoCli"
@@ -133,7 +135,7 @@ function PedidoCli({ callbackChanged, idPedido, initPedido, useStyles }) {
                     <CircularProgress size={30} color="#2676e9" />
                   )
                 }
-                disabled={!editableGenerarPediProv}
+                disabled={!editableGenerarPediProv || generandoAlbaran || albaranGenerado}
               />
               <QBoxButton id="albaranar" title="Albarán parcial" icon="shop" disabled={!editable} onClick={() => (window.location.href = `/ventas/albaranar-pedido/${pedido.data.idPedido}`)} />
               <QBoxButton id="enviarEmail" title="Enviar por email" icon="email" />

@@ -1,6 +1,6 @@
 import { Box, Collapse, Field, Grid, Icon, IconButton, QSection, Typography } from "@quimera/comps";
 import Quimera, { getSchemas, useStateValue, util } from "quimera";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { QProveedor } from "@quimera-extension/base-almacen";
 import {
@@ -13,6 +13,20 @@ function LineaAlbaranCliNueva({ callbackGuardada, idAlbaran, useStyles }) {
   const [{ inline, linea }, dispatch] = useStateValue();
   const classes = useStyles();
   const schema = getSchemas().lineasAlbaranesCli;
+  // Guardando la línea: el botón no se puede volver a pulsar hasta que se crea (si no, un doble clic
+  // la creaba dos veces). Se reactiva al crearse o, si falla, a los 15 s. Se marca con setTimeout: si se
+  // desactiva en la captura del clic, React ya no ejecuta el onClick que guarda la línea
+  const [guardando, setGuardando] = useState(false);
+  useEffect(() => {
+    setGuardando(false);
+  }, [linea.event.serial]);
+  useEffect(() => {
+    if (!guardando) {
+      return undefined;
+    }
+    const t = setTimeout(() => setGuardando(false), 15000);
+    return () => clearTimeout(t);
+  }, [guardando]);
 
   useEffect(() => {
     dispatch({
@@ -52,7 +66,12 @@ function LineaAlbaranCliNueva({ callbackGuardada, idAlbaran, useStyles }) {
               />
             </FieldConNavegacionEnter>
             <Box>
-              <IconButton id="saveLinea" size="small" disabled={!schema.isValid(linea.buffer)}>
+              <IconButton
+                id="saveLinea"
+                size="small"
+                disabled={!schema.isValid(linea.buffer) || guardando}
+                onClickCapture={() => setTimeout(() => setGuardando(true), 0)}
+              >
                 <Icon fontSize="large">save_alt</Icon>
               </IconButton>
             </Box>
