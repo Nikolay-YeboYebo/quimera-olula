@@ -1,19 +1,31 @@
-import { centroVenta } from "@olula/lib/api/centro_venta.ts";
+import { AUTH_STORAGE_CHANGED_EVENT } from "@olula/lib/api/auth_storage_events.ts";
+import { tokenAcceso } from "@olula/lib/api/token_acceso.ts";
 import { useEffect, useState } from "react";
+import { getCentroVentaUsuario } from "../contextos/centro_venta/infraestructura.ts";
 import "./BandaCentroVenta.css";
 
-// Franja "CENTRO DE VENTA ..." bajo la cabecera si este equipo tiene centro de venta (como en los maestros de Eneboo).
+// Franja "CENTRO DE VENTA ..." bajo la cabecera si el usuario conectado tiene un centro de venta (como en los maestros
+// de Eneboo). El centro va por usuario (ficha de usuario), no por equipo. Se vuelve a pedir al cambiar la sesión.
 // Usa el punto de extensión Componentes.banda_aviso de la plantilla (div.banda-aviso-app).
 export const BandaCentroVenta = () => {
-  const [centro, setCentro] = useState<string | null>(centroVenta.obtener());
+  const [centro, setCentro] = useState<string | null>(null);
 
   useEffect(() => {
-    const actualizar = () => setCentro(centroVenta.obtener());
-    window.addEventListener("centro-venta-cambiado", actualizar);
-    window.addEventListener("storage", actualizar);
+    let vigente = true;
+    const actualizar = () => {
+      if (!tokenAcceso.obtener()) {
+        setCentro(null);
+        return;
+      }
+      getCentroVentaUsuario()
+        .then((c) => vigente && setCentro(c.codcentro || null))
+        .catch(() => vigente && setCentro(null));
+    };
+    actualizar();
+    window.addEventListener(AUTH_STORAGE_CHANGED_EVENT, actualizar);
     return () => {
-      window.removeEventListener("centro-venta-cambiado", actualizar);
-      window.removeEventListener("storage", actualizar);
+      vigente = false;
+      window.removeEventListener(AUTH_STORAGE_CHANGED_EVENT, actualizar);
     };
   }, []);
 

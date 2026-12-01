@@ -3,7 +3,6 @@ import { criteriaAQueryString } from "../infraestructura.js";
 import type { API, RespuestaGetItem, RespuestaGetLista, RespuestaGetQuery } from "./diseño.js";
 import { idiomaActual } from "../i18n/i18n.ts";
 import { tLib } from "../i18n/textos.ts";
-import { cabeceraCentroVenta } from "./centro_venta.js";
 import { tokenAcceso } from "./token_acceso.js";
 
 const BASE = import.meta.env.VITE_API_URL || "http://localhost:5000";
@@ -23,7 +22,6 @@ const llamada = async <T>({ method, url, headers = {}, body, msgError }: {
       "Authorization": `Bearer ${tokenAcceso.obtener() ?? ""}`,
       // El servidor traduce sus mensajes de error a este idioma (sin cabecera, español).
       "Accept-Language": idiomaActual(),
-      ...cabeceraCentroVenta(),
       ...headers,
     },
     body: isFormData ? body : (body ? JSON.stringify(body) : undefined),
