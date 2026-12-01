@@ -6,27 +6,16 @@ import { useEffect, useState } from "react";
 import {
   FieldConNavegacionEnter,
   QArticuloVbarbaMarcado,
-  useArticuloFocus
+  useArticuloFocus,
+  useGuardandoLinea
 } from "../../comps";
 
 function LineaPedidoCliNueva({ callbackGuardada, idPedido, useStyles }) {
-  const [{ inline, linea }, dispatch] = useStateValue();
+  const [{ inline, linea, respuestasGuardarLinea }, dispatch] = useStateValue();
   const classes = useStyles();
   const schema = getSchemas().lineasPedidosCli;
-  // Guardando la línea: el botón no se puede volver a pulsar hasta que se crea (si no, un doble clic
-  // la creaba dos veces). Se reactiva al crearse o, si falla, a los 15 s. Se marca con setTimeout: si se
-  // desactiva en la captura del clic, React ya no ejecuta el onClick que guarda la línea
-  const [guardando, setGuardando] = useState(false);
-  useEffect(() => {
-    setGuardando(false);
-  }, [linea.event.serial]);
-  useEffect(() => {
-    if (!guardando) {
-      return undefined;
-    }
-    const t = setTimeout(() => setGuardando(false), 15000);
-    return () => clearTimeout(t);
-  }, [guardando]);
+  // Guardando la línea: el botón no se puede volver a pulsar hasta que responde la API (comps/guardarLinea)
+  const [guardando, marcarGuardando] = useGuardandoLinea(respuestasGuardarLinea, linea.event.serial);
 
   useEffect(() => {
     // console.log("INIT NUEVA", idPedido, dispatch, callbackGuardada);
@@ -71,7 +60,7 @@ function LineaPedidoCliNueva({ callbackGuardada, idPedido, useStyles }) {
                 id="saveLinea"
                 size="small"
                 disabled={!schema.isValid(linea.buffer) || guardando}
-                onClickCapture={() => setTimeout(() => setGuardando(true), 0)}
+                onClickCapture={marcarGuardando}
               >
                 <Icon fontSize="large">save_alt</Icon>
               </IconButton>
