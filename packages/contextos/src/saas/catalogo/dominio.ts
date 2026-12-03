@@ -1,19 +1,20 @@
 import { MetaModelo } from "@olula/lib/dominio.ts";
-import { aImporte, idCatalogoValido, importeValido, MENSAJE_ID_CATALOGO, numeroATexto, textoANumero } from "../comun/dominio.js";
+import { aImporte, idCatalogoValido, importeValido, mensajeIdCatalogo, numeroATexto, textoANumero } from "../comun/dominio.js";
 import {
     AlSuperar, CategoriaModulo, ExtraCatalogo, GrupoIvaProducto, FormExtra, FormLimite, FormModulo, LimiteCatalogo, ModuloCatalogo, TipoLimite,
 } from "./diseño.js";
+import { tSaas } from "../i18n/index.ts";
 
 const stringNoVacio = (v: string) => v.trim().length > 0;
 
 export const etiquetaTipoLimite: Record<TipoLimite, string> = {
-    recuento: "Recuento (puestos)",
-    consumo_mensual: "Consumo mensual",
+    get recuento() { return tSaas("catalogo.recuento"); },
+    get consumo_mensual() { return tSaas("catalogo.consumoMensual"); },
 };
 
 export const etiquetaAlSuperar: Record<AlSuperar, string> = {
-    bloquear: "Bloquear",
-    avisar: "Avisar",
+    get bloquear() { return tSaas("catalogo.bloquear"); },
+    get avisar() { return tSaas("catalogo.avisar"); },
 };
 
 const esEnteroNoNegativo = (texto: string): boolean => {
@@ -24,15 +25,19 @@ const esEnteroNoNegativo = (texto: string): boolean => {
 // Módulos
 
 export const etiquetaCategoria: Record<CategoriaModulo, string> = {
-    contexto: "Módulos",
-    plugin: "Plugins",
-    servicio: "Servicios",
+    get contexto() { return tSaas("catalogo.modulos"); },
+    get plugin() { return tSaas("catalogo.plugins"); },
+    get servicio() { return tSaas("catalogo.servicios"); },
 };
 
 export const modulosDeCategoria = (modulos: ModuloCatalogo[], categoria: CategoriaModulo): ModuloCatalogo[] =>
     modulos.filter((m) => m.categoria === categoria);
 
 export const claveAporta = (limiteId: string): `aporta_${string}` => `aporta_${limiteId}`;
+
+/** Texto del formulario a lista: un elemento por separador, sin vacíos ni espacios sobrantes. */
+export const textoALista = (texto: string, separador: string): string[] =>
+    texto.split(separador).map((t) => t.trim()).filter((t) => t !== "");
 
 export const moduloAForm = (modulo: ModuloCatalogo, limites: LimiteCatalogo[]): FormModulo => {
     const form: FormModulo = {
@@ -43,6 +48,9 @@ export const moduloAForm = (modulo: ModuloCatalogo, limites: LimiteCatalogo[]): 
         contratableSuelto: modulo.contratableSuelto,
         publico: modulo.publico,
         variante: modulo.variante ?? "",
+        descripcionLarga: modulo.descripcionLarga,
+        caracteristicas: modulo.caracteristicas.join("\n"),
+        palabrasClave: modulo.palabrasClave.join(", "),
     };
     for (const l of limites) {
         form[claveAporta(l.id)] = numeroATexto(modulo.aporta[l.id]);
@@ -66,6 +74,9 @@ export const formAModulo = (base: ModuloCatalogo, form: FormModulo, limites: Lim
         publico: form.publico,
         aporta,
         variante: base.plugin ? form.variante : base.variante,
+        descripcionLarga: form.descripcionLarga.trim(),
+        caracteristicas: textoALista(form.caracteristicas, "\n"),
+        palabrasClave: textoALista(form.palabrasClave, ","),
     };
 };
 
@@ -73,17 +84,20 @@ export const metaModulo = (limites: LimiteCatalogo[]): MetaModelo<FormModulo> =>
     campos: {
         nombre: { requerido: true, validacion: (m) => stringNoVacio(m.nombre) },
         descripcion: { requerido: false },
-        precioMensual: { requerido: true, validacion: (m) => importeValido(m.precioMensual) || "Importe no válido" },
-        precioAnual: { requerido: true, validacion: (m) => importeValido(m.precioAnual) || "Importe no válido" },
+        precioMensual: { requerido: true, validacion: (m) => importeValido(m.precioMensual) || tSaas("comun.importeNoValido") },
+        precioAnual: { requerido: true, validacion: (m) => importeValido(m.precioAnual) || tSaas("comun.importeNoValido") },
         contratableSuelto: { tipo: "checkbox" },
         publico: { tipo: "checkbox" },
         variante: { requerido: false },
+        descripcionLarga: { requerido: false },
+        caracteristicas: { requerido: false },
+        palabrasClave: { requerido: false },
         ...Object.fromEntries(limites.map((l) => [
             claveAporta(l.id),
             {
                 requerido: false,
                 validacion: (m: FormModulo) =>
-                    (m[claveAporta(l.id)] ?? "") === "" || esEnteroNoNegativo(m[claveAporta(l.id)] ?? "") || "Número entero",
+                    (m[claveAporta(l.id)] ?? "") === "" || esEnteroNoNegativo(m[claveAporta(l.id)] ?? "") || tSaas("comun.numeroEntero"),
             },
         ])),
     },
@@ -127,8 +141,8 @@ export const metaLimite = (nuevo: boolean, idsExistentes: string[]): MetaModelo<
             requerido: true,
             validacion: (m) =>
                 !nuevo ? true
-                    : !idCatalogoValido(m.id) ? MENSAJE_ID_CATALOGO
-                        : idsExistentes.includes(m.id) ? "Ya existe un límite con ese identificador"
+                    : !idCatalogoValido(m.id) ? mensajeIdCatalogo()
+                        : idsExistentes.includes(m.id) ? tSaas("catalogo.limiteExiste")
                             : true,
         },
         nombre: { requerido: true, validacion: (m) => stringNoVacio(m.nombre) },
@@ -139,10 +153,10 @@ export const metaLimite = (nuevo: boolean, idsExistentes: string[]): MetaModelo<
             requerido: true,
             validacion: (m) => {
                 const n = textoANumero(m.umbralAviso);
-                return (n !== null && Number.isInteger(n) && n >= 1 && n <= 100) || "Entre 1 y 100";
+                return (n !== null && Number.isInteger(n) && n >= 1 && n <= 100) || tSaas("catalogo.entre1y100");
             },
         },
-        orden: { requerido: true, validacion: (m) => textoANumero(m.orden) !== null || "Número" },
+        orden: { requerido: true, validacion: (m) => textoANumero(m.orden) !== null || tSaas("comun.numero") },
     },
 });
 
@@ -199,8 +213,8 @@ export const metaExtra = (nuevo: boolean, idsExistentes: string[]): MetaModelo<F
             requerido: true,
             validacion: (m) =>
                 !nuevo ? true
-                    : !idCatalogoValido(m.id) ? MENSAJE_ID_CATALOGO
-                        : idsExistentes.includes(m.id) ? "Ya existe un extra con ese identificador"
+                    : !idCatalogoValido(m.id) ? mensajeIdCatalogo()
+                        : idsExistentes.includes(m.id) ? tSaas("catalogo.extraExiste")
                             : true,
         },
         nombre: { requerido: true, validacion: (m) => stringNoVacio(m.nombre) },
@@ -208,15 +222,15 @@ export const metaExtra = (nuevo: boolean, idsExistentes: string[]): MetaModelo<F
         limiteId: { requerido: false },
         cantidad: {
             requerido: false,
-            validacion: (m) => m.limiteId === "" || (esEnteroNoNegativo(m.cantidad) && Number(m.cantidad) > 0) || "Entero mayor que 0",
+            validacion: (m) => m.limiteId === "" || (esEnteroNoNegativo(m.cantidad) && Number(m.cantidad) > 0) || tSaas("catalogo.enteroMayorQue0"),
         },
         requiereModulo: { requerido: false },
-        precioMensual: { requerido: true, validacion: (m) => importeValido(m.precioMensual) || "Importe no válido" },
-        precioAnual: { requerido: true, validacion: (m) => importeValido(m.precioAnual) || "Importe no válido" },
+        precioMensual: { requerido: true, validacion: (m) => importeValido(m.precioMensual) || tSaas("comun.importeNoValido") },
+        precioAnual: { requerido: true, validacion: (m) => importeValido(m.precioAnual) || tSaas("comun.importeNoValido") },
         recurrente: { tipo: "checkbox" },
         publico: { tipo: "checkbox" },
         activo: { tipo: "checkbox" },
-        orden: { requerido: true, validacion: (m) => textoANumero(m.orden) !== null || "Número" },
+        orden: { requerido: true, validacion: (m) => textoANumero(m.orden) !== null || tSaas("comun.numero") },
     },
 });
 
@@ -226,3 +240,6 @@ export const textoGrupoIva = (g: GrupoIvaProducto): string => {
     const porcentaje = Number.isFinite(n) ? String(n) : g.iva;
     return `${g.descripcion} (${porcentaje} %)`;
 };
+
+// Iconos: compartidos con la app de las empresas («Módulos disponibles»).
+export { iconoLimite, iconoModulo } from "../../saas_comun/iconos.ts";

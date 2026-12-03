@@ -1,3 +1,4 @@
+import { tComponentes, useTComponentes } from "../i18n/textos.ts";
 import { OlulaWordmark } from "@olula/componentes/tema/Olula.jsx";
 import { FactoryCtx } from "@olula/lib/factory_ctx.tsx";
 import {
@@ -16,6 +17,8 @@ import { NotificacionesCabecera } from "./NotificacionesCabecera.tsx";
 import { estaAutentificado } from "./autenticacion";
 import { useEsMovil } from "../maestro/useEsMovil.ts";
 import { useMenuControl } from "./useMenuControl";
+import { BotonPersonalizar } from "../vistas/PanelPersonalizar.tsx";
+import { usePantallasMenu } from "../menu/usePantallasMenu.ts";
 
 export type CabeceraProps = {
   logoSrc?: string;
@@ -35,7 +38,7 @@ export type CabeceraProps = {
 
 export const CabeceraBase = ({
   logoSrc = "/olula-wordmark.svg",
-  logoAlt = "Olula | Inicio",
+  logoAlt = tComponentes("ui.plantilla.olulaInicio"),
   Logo = () =>
     OlulaWordmark({
       color: "#ffffff",
@@ -50,6 +53,7 @@ export const CabeceraBase = ({
   ExtraLogo,
   mostrarAsistente = false,
 }: CabeceraProps) => {
+  const t = useTComponentes();
   const {
     menuAbierto,
     toggleMenu,
@@ -59,6 +63,9 @@ export const CabeceraBase = ({
   } = useMenuControl();
   const esMovil = useEsMovil();
   const autenticado = estaAutentificado();
+  // Sin sesión solo hay menú si la app tiene entradas públicas.
+  const { conSesion, pantallas } = usePantallasMenu();
+  const hayMenu = conSesion || pantallas.length > 0;
   const [modoVoz, setModoVoz] = useModoVozActivo();
 
   useEffect(() => {
@@ -66,7 +73,8 @@ export const CabeceraBase = ({
     // MenuProvider) avisa por evento cuando se abre, para que el menú de usuario se
     // cierre — misma zona de pantalla, no deben convivir abiertos a la vez.
     const alAbrirPanelLateral = (e: Event) => {
-      if ((e as CustomEvent<string>).detail === "asistente") cerrarMenu("usuario");
+      const panel = (e as CustomEvent<string>).detail;
+      if (panel === "asistente" || panel === "personalizar") cerrarMenu("usuario");
     };
     window.addEventListener(PANEL_LATERAL_ABIERTO_EVENT, alAbrirPanelLateral);
     return () => window.removeEventListener(PANEL_LATERAL_ABIERTO_EVENT, alAbrirPanelLateral);
@@ -76,15 +84,18 @@ export const CabeceraBase = ({
   return (
     <>
       <header className="cabecera-principal">
-        <button
-          id="boton-menu-lateral"
-          aria-label={esMovil ? "Abrir menú lateral" : "Expandir o contraer el menú lateral"}
-          onClick={() =>
-            esMovil ? toggleMenu("lateral") : alternarLateralExpandido()
-          }
-        ></button>
-
-        <label htmlFor="boton-menu-lateral" id="etiqueta-menu-abierto" />
+        {hayMenu && (
+          <>
+            <button
+              id="boton-menu-lateral"
+              aria-label={esMovil ? t("cabecera.abrirMenuLateral") : t("cabecera.expandirMenuLateral")}
+              onClick={() =>
+                esMovil ? toggleMenu("lateral") : alternarLateralExpandido()
+              }
+            ></button>
+            <label htmlFor="boton-menu-lateral" id="etiqueta-menu-abierto" />
+          </>
+        )}
         <Link to="/">
           {Logo ? (
             <Logo />
@@ -97,12 +108,12 @@ export const CabeceraBase = ({
           <button
             type="button"
             id="boton-busqueda-rapida"
-            aria-label="Buscar pantalla (Ctrl K)"
+            aria-label={t("cabecera.buscarPantalla")}
             onClick={abrirBusqueda}
           >
             <QIcono nombre="buscar" tamaño="sm" />
-            <span className="boton-busqueda-texto">Ir a una pantalla…</span>
-            <span className="boton-busqueda-texto-movil">Buscar</span>
+            <span className="boton-busqueda-texto">{t("cabecera.irAPantalla")}</span>
+            <span className="boton-busqueda-texto-movil">{t("ui.plantilla.buscar")}</span>
             <kbd>Ctrl K</kbd>
           </button>
         )}
@@ -115,14 +126,15 @@ export const CabeceraBase = ({
             {AccionesCabecera ? <AccionesCabecera /> : null}
           </div>
         </div>
+        {autenticado && <BotonPersonalizar />}
         {autenticado && mostrarAsistente && modoCapturaVoz() !== null && (
           <button
             type="button"
             id="boton-modo-voz"
             className={modoVoz ? "activo" : ""}
             aria-pressed={modoVoz}
-            aria-label={modoVoz ? "Desactivar modo voz" : "Activar modo voz"}
-            title={modoVoz ? "Modo voz activo — di «Oye Olula». Pulsa para desactivarlo" : "Activar modo voz («Oye Olula»)"}
+            aria-label={modoVoz ? t("ui.plantilla.desactivarModoVoz") : t("ui.plantilla.activarModoVoz")}
+            title={modoVoz ? t("ui.plantilla.modoVozActivoDiOyeOlula") : t("ui.plantilla.activarModoVozOyeOlula")}
             onClick={() => setModoVoz(!modoVoz)}
           >
             {/* 16 px: mismo tamaño que los QIcono "sm" del asistente y del usuario */}
@@ -133,7 +145,7 @@ export const CabeceraBase = ({
           <>
             <button
               id="boton-asistente"
-              aria-label="Abrir asistente"
+              aria-label={t("ui.plantilla.abrirAsistente")}
               onClick={() => solicitarTogglePanelLateral("asistente")}
             ></button>
             <label htmlFor="boton-asistente" id="etiqueta-asistente-abierto">
@@ -145,7 +157,7 @@ export const CabeceraBase = ({
           <>
             <button
               id="boton-menu-usuario"
-              aria-label="Abrir menú usuario"
+              aria-label={t("cabecera.abrirMenuUsuario")}
               onClick={() => {
                 const yaAbierto = menuAbierto.usuario;
                 toggleMenu("usuario");

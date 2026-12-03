@@ -28,6 +28,7 @@ import {
 } from "../../infraestructura.ts";
 import "./GenerarEnvioOrden.css";
 import { LineasEnvio } from "./LineasEnvio.tsx";
+import { useTAlmacen } from "../../../i18n/index.ts";
 
 /**
  * Modal para pedir a una agencia de transporte el envío de un albarán de una
@@ -43,6 +44,7 @@ export const GenerarEnvioOrden = ({
     publicar: EmitirEvento;
     orden: OrdenAlmacen;
 }) => {
+    const t = useTAlmacen();
     const { intentar } = useContext(ContextoError);
     const [agencias, setAgencias] = useState<AgenciaEnvio[] | null>(null);
 
@@ -59,8 +61,8 @@ export const GenerarEnvioOrden = ({
 
     if (agencias === null) {
         return (
-            <QModal abierto={true} nombre="generarEnvio" titulo="Generar envío" onCerrar={cancelar_}>
-                <p>Cargando agencias…</p>
+            <QModal abierto={true} nombre="generarEnvio" titulo={t("orden.generarEnvio")} onCerrar={cancelar_}>
+                <p>{t("orden.cargandoAgencias")}</p>
             </QModal>
         );
     }
@@ -79,6 +81,7 @@ const FormularioEnvio = ({
     publicar: EmitirEvento;
     cancelar_: () => void;
 }) => {
+    const t = useTAlmacen();
     const inicial = useMemo(() => nuevoEnvioAgenciaInicial(orden, agencias), [orden, agencias]);
     const { modelo: envio, uiProps, valido, set } = useModelo(metaNuevoEnvioAgencia, inicial);
     const { intentar } = useContext(ContextoError);
@@ -186,9 +189,9 @@ const FormularioEnvio = ({
     const [generar, cancelar, generando] = useForm(generar_, cancelar_);
 
     return (
-        <QModal abierto={true} nombre="generarEnvio" titulo="Generar envío por agencia" onCerrar={cancelar}>
+        <QModal abierto={true} nombre="generarEnvio" titulo={t("orden.generarEnvioPorAgencia")} onCerrar={cancelar}>
             {agencias.length === 0 ? (
-                <p>No hay ninguna agencia de transporte activa.</p>
+                <p>{t("orden.noHayNingunaAgenciaDeTransporte")}</p>
             ) : (
                 <>
                     <div className="generar-envio-agencia">
@@ -197,20 +200,20 @@ const FormularioEnvio = ({
                                 <h4>Envío</h4>
                                 <quimera-formulario>
                                     {/* Campos comunes a todas las agencias: siempre igual. */}
-                                    <QSelect label="Albarán" {...uiProps("albaranId")} opciones={opcionesAlbaran} />
-                                    <QSelect label="Agencia" {...uiProps("agenciaId")} opciones={opcionesAgencia} />
-                                    <QSelect label="Servicio" {...uiProps("servicio")} opciones={opcionesServicio} />
+                                    <QSelect label={t("orden.albaran")} {...uiProps("albaranId")} opciones={opcionesAlbaran} />
+                                    <QSelect label={t("orden.agencia")} {...uiProps("agenciaId")} opciones={opcionesAgencia} />
+                                    <QSelect label={t("orden.servicio")} {...uiProps("servicio")} opciones={opcionesServicio} />
                                     <QInput
-                                        label={enPales ? "Bultos por palé" : "Bultos"}
+                                        label={enPales ? "Bultos por palé" : t("orden.bultos")}
                                         {...uiProps("bultos")}
                                     />
-                                    <QInput label="Kilos" {...uiProps("kilos")} />
-                                    <QInput label="Fecha de recogida" {...uiProps("fechaRecogida")} />
+                                    <QInput label={t("orden.kilos")} {...uiProps("kilos")} />
+                                    <QInput label={t("orden.fechaDeRecogida")} {...uiProps("fechaRecogida")} />
                                     {/* Solo si la agencia permite pedir la recogida al grabar (CEX). */}
                                     {permiteCrearRecogida && (
                                         <QCheckbox label="Crear recogida" {...uiProps("crearRecogida")} />
                                     )}
-                                    <QInput label="Observaciones" {...uiProps("observaciones")} />
+                                    <QInput label={t("orden.observaciones")} {...uiProps("observaciones")} />
                                 </quimera-formulario>
                             </section>
                             {hayCamposDeAgencia && (
@@ -289,7 +292,7 @@ const FormularioEnvio = ({
                     )}
                     <div className="botones maestro-botones">
                         <QBoton onClick={generar} deshabilitado={!valido || !!errorLineas || generando}>
-                            {generando ? "Generando envío…" : "Generar envío"}
+                            {generando ? "Generando envío…" : t("orden.generarEnvio")}
                         </QBoton>
                     </div>
                 </>

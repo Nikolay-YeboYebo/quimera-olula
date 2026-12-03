@@ -1,17 +1,19 @@
 import { QBoton } from "@olula/componentes/atomos/qboton.tsx";
-import { QCheckbox } from "@olula/componentes/atomos/qcheckbox.tsx";
 import { QEtiqueta } from "@olula/componentes/atomos/qetiqueta.tsx";
 import { EmitirEvento } from "@olula/lib/diseño.ts";
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router";
 import { Catalogo, MiSuscripcion, Objetivo, Periodicidad } from "../diseño.ts";
 import {
     ahorroAnual, claveObjetivo, extrasOfrecidos, importeEuros, limitesDePlan, modulosDePlan,
     modulosExtraOfrecidos, modulosPresentes, motivoModuloBloqueado, objetivoConExtra, objetivoConModulo,
     objetivoConPeriodicidad, objetivoConPlan, objetivoDeSuscripcion, ordenarPlanes, puedeConfirmarCambio,
-    textoImportePeriodo, textoPrecioPlan, textoPrueba,
+    RUTA_MODULOS, textoImportePeriodo, textoPrecioPlan, textoPrueba,
 } from "../dominio.ts";
 import { PresupuestoCambio } from "./PresupuestoCambio.tsx";
 import { usePresupuesto } from "./presupuesto.ts";
+import { TarjetaModuloOpcional } from "./TarjetaModuloOpcional.tsx";
+import { useTSuscripcion } from "#/saas_suscripcion/i18n/index.ts";
 
 /**
  * Comparador de planes y complementos. El objetivo que se está armando vive aquí (es estado
@@ -26,6 +28,7 @@ export const CambiarPlan = ({
     deshabilitado: boolean;
     publicar: EmitirEvento;
 }) => {
+    const t = useTSuscripcion();
     const actual = useMemo(() => objetivoDeSuscripcion(mi.suscripcion!), [mi.suscripcion]);
     const claveActual = claveObjetivo(actual);
     const [objetivo, setObjetivo] = useState<Objetivo>(actual);
@@ -61,16 +64,16 @@ export const CambiarPlan = ({
 
     return (
         <section className="susc-seccion" aria-labelledby="susc-cambiar">
-            <h3 id="susc-cambiar">Cambiar de plan</h3>
+            <h3 id="susc-cambiar">{t("pagina.cambiarDePlan")}</h3>
 
-            <div className="susc-periodicidad" role="group" aria-label="Periodicidad de facturación">
+            <div className="susc-periodicidad" role="group" aria-label={t("pagina.periodicidadFacturacion")}>
                 <QBoton variante={periodicidad === "mensual" ? "solido" : "borde"} onClick={() => elegirPeriodicidad("mensual")}
                     deshabilitado={deshabilitado}>
-                    Mensual
+                    {t("pagina.mensual")}
                 </QBoton>
                 <QBoton variante={periodicidad === "anual" ? "solido" : "borde"} onClick={() => elegirPeriodicidad("anual")}
                     deshabilitado={deshabilitado}>
-                    Anual
+                    {t("pagina.anual")}
                 </QBoton>
             </div>
 
@@ -84,17 +87,17 @@ export const CambiarPlan = ({
                         <article key={p.id} className={`susc-plan${elegido ? " elegido" : ""}${p.destacado ? " destacado" : ""}`}>
                             <header>
                                 <h4>{p.nombre}</h4>
-                                {p.destacado && <QEtiqueta variante="primario">Recomendado</QEtiqueta>}
-                                {esActual && <QEtiqueta variante="neutro">Tu plan</QEtiqueta>}
+                                {p.destacado && <QEtiqueta variante="primario">{t("pagina.recomendado")}</QEtiqueta>}
+                                {esActual && <QEtiqueta variante="neutro">{t("pagina.tuPlan")}</QEtiqueta>}
                             </header>
                             <p className="susc-precio">{textoPrecioPlan(p, periodicidad)}</p>
                             {periodicidad === "anual" && ahorro > 0 && (
-                                <p className="susc-secundario">Ahorras {importeEuros(ahorro)} al año</p>
+                                <p className="susc-secundario">{t("pagina.ahorrasAlAnio", { importe: importeEuros(ahorro) })}</p>
                             )}
                             <p className="susc-secundario">{p.descripcion}</p>
                             <ul className="susc-incluye">
                                 {limitesDePlan(p, catalogo).map((t) => <li key={t}>{t}</li>)}
-                                {incluidos.length > 0 && <li>Incluye {incluidos.join(", ")}</li>}
+                                {incluidos.length > 0 && <li>{t("pagina.incluye", { modulos: incluidos.join(", ") })}</li>}
                             </ul>
                             {textoPrueba(p) && !esActual && <p className="susc-secundario">{textoPrueba(p)}</p>}
                             <QBoton
@@ -102,7 +105,7 @@ export const CambiarPlan = ({
                                 deshabilitado={deshabilitado || elegido}
                                 onClick={() => setObjetivo((o) => objetivoConPlan(o, p, catalogo))}
                             >
-                                {elegido ? "Seleccionado" : esActual ? "Volver a mi plan" : `Elegir ${p.nombre}`}
+                                {elegido ? t("pagina.seleccionado") : esActual ? t("pagina.volverAMiPlan") : t("pagina.elegir", { plan: p.nombre })}
                             </QBoton>
                         </article>
                     );
@@ -111,34 +114,26 @@ export const CambiarPlan = ({
 
             {plan && modulosExtra.length > 0 && (
                 <div className="susc-complementos">
-                    <h4>Módulos opcionales con {plan.nombre}</h4>
-                    <ul>
-                        {modulosExtra.map((m) => {
-                            const motivo = motivoModuloBloqueado(m, presentes, catalogo);
-                            const marcado = objetivo.modulos.includes(m.id);
-                            return (
-                                <li key={m.id}>
-                                    <QCheckbox
-                                        label={`${m.nombre} (+${textoImportePeriodo(m.precio, periodicidad)})`}
-                                        nombre={`modulo_${m.id}`}
-                                        valor={marcado}
-                                        deshabilitado={deshabilitado || (!marcado && motivo !== null)}
-                                        onChange={(valor) =>
-                                            setObjetivo((o) => objetivoConModulo(o, m.id, valor === "true", plan, catalogo))}
-                                    />
-                                    <span className="susc-secundario">
-                                        {!marcado && motivo ? `${m.descripcion}. ${motivo}.` : m.descripcion}
-                                    </span>
-                                </li>
-                            );
-                        })}
-                    </ul>
+                    <div className="susc-complementos-cabecera">
+                        <h4>{t("pagina.modulosOpcionalesCon", { plan: plan.nombre })}</h4>
+                        <Link to={RUTA_MODULOS}>{t("pagina.verTodosLosModulos")}</Link>
+                    </div>
+                    <div className="rejilla-modulos compacta">
+                        {modulosExtra.map((m) => (
+                            <TarjetaModuloOpcional key={m.id} modulo={m} periodicidad={periodicidad}
+                                marcado={objetivo.modulos.includes(m.id)}
+                                motivo={motivoModuloBloqueado(m, presentes, catalogo)}
+                                deshabilitado={deshabilitado}
+                                onCambiar={(marcado) =>
+                                    setObjetivo((o) => objetivoConModulo(o, m.id, marcado, plan, catalogo))} />
+                        ))}
+                    </div>
                 </div>
             )}
 
             {plan && extras.length > 0 && (
                 <div className="susc-complementos">
-                    <h4>Ampliaciones</h4>
+                    <h4>{t("pagina.ampliaciones")}</h4>
                     <ul>
                         {extras.map((e) => {
                             const cantidad = objetivo.extras[e.id] ?? 0;
@@ -147,11 +142,11 @@ export const CambiarPlan = ({
                                     <div>
                                         <strong>{e.nombre}</strong>
                                         <span className="susc-secundario">
-                                            {" "}+{textoImportePeriodo(e.precio[periodicidad], periodicidad)} cada una
+                                            {" "}{t("pagina.cadaUna", { precio: textoImportePeriodo(e.precio[periodicidad], periodicidad) })}
                                         </span>
                                         <div className="susc-secundario">{e.descripcion}</div>
                                     </div>
-                                    <div className="susc-cantidad" role="group" aria-label={`Cantidad de ${e.nombre}`}>
+                                    <div className="susc-cantidad" role="group" aria-label={t("pagina.cantidadDe", { nombre: e.nombre })}>
                                         <QBoton variante="borde" tamaño="pequeño" texto="−"
                                             deshabilitado={deshabilitado || cantidad <= 0}
                                             onClick={() => setObjetivo((o) => objetivoConExtra(o, e.id, cantidad - 1))} />
@@ -178,7 +173,7 @@ export const CambiarPlan = ({
                         onConfirmar={confirmar}
                     />
                 ) : (
-                    <p className="susc-secundario">Esta es tu configuración actual. Cambia de plan, periodicidad o complementos para ver el presupuesto.</p>
+                    <p className="susc-secundario">{t("pagina.configuracionActual")}</p>
                 )
             )}
         </section>
